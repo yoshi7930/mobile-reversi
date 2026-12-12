@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="リバーシ">
+  <meta name="description" content="CPU対戦（Lv.1〜100）と2人オフライン対戦が楽しめるモバイル向けリバーシアプリ">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>リバーシ - モバイルオセロ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- スプラッシュ画面 -->
+  <div id="splash-screen" class="splash-screen" role="status" aria-label="起動中">
+    <div class="splash-content">
+      <div class="splash-logo" aria-hidden="true">
+        <div class="splash-disc">
+          <div class="disc-face front"></div>
+          <div class="disc-face back"></div>
+        </div>
+      </div>
+      <h1 class="splash-title">リバーシ</h1>
+      <p class="splash-subtitle">MOBILE OTHELLO</p>
+      <div class="splash-loader" aria-hidden="true">
+        <div class="splash-loader-bar"></div>
+      </div>
+      <p class="splash-skip">タップでスキップ</p>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"></span>
+        <h1>リバーシ</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="効果音のオン・オフ" title="効果音">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-hint" class="icon-btn active" type="button" aria-label="置ける場所ガイドのオン・オフ" title="ガイド表示">
+          <span>💡</span>
+        </button>
+        <button id="btn-menu" class="icon-btn" type="button" aria-label="設定メニューを開く" title="メニュー">
+          <span>⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- スコアボード -->
+    <section class="scoreboard" aria-label="スコアボード">
+      <div id="player-black" class="score-card active">
+        <div class="score-disc disc-black"></div>
+        <div class="score-info">
+          <span id="label-black" class="player-name">黒（あなた）</span>
+          <span id="count-black" class="player-score">2</span>
+        </div>
+      </div>
+
+      <div class="turn-indicator">
+        <span id="mode-badge" class="mode-badge">CPU Lv.50</span>
+        <span id="turn-text" class="turn-text">黒の番</span>
+      </div>
+
+      <div id="player-white" class="score-card">
+        <div class="score-info align-right">
+          <span id="label-white" class="player-name">白（CPU）</span>
+          <span id="count-white" class="player-score">2</span>
+        </div>
+        <div class="score-disc disc-white"></div>
+      </div>
+    </section>
+
+    <!-- 盤面エリア -->
+    <main class="board-stage">
+      <div class="board-frame">
+        <div id="board" class="board" role="grid" aria-label="リバーシ盤面">
+          <!-- JavaScriptで64マスを生成 -->
+        </div>
+        <!-- トースト通知（パスやCPU思考中など） -->
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <!-- 下部コントロール -->
+    <footer class="controls">
+      <button id="btn-undo" class="ctrl-btn" type="button" disabled>
+        <span>↩️</span> 待った
+      </button>
+      <button id="btn-restart" class="ctrl-btn" type="button">
+        <span>🔄</span> やり直す
+      </button>
+      <button id="btn-new-game" class="ctrl-btn primary" type="button">
+        <span>🎮</span> モード変更
+      </button>
+    </footer>
+  </div>
+
+  <!-- 設定 / スタートモーダル -->
+  <div id="setup-modal" class="modal open" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card">
+      <h2 id="setup-title" class="modal-title">対戦設定</h2>
+
+      <!-- モード選択 -->
+      <div class="setting-group">
+        <label class="setting-label">対戦モード</label>
+        <div class="segmented-control" role="radiogroup" aria-label="対戦モード">
+          <button id="mode-cpu" class="seg-btn active" type="button" data-mode="cpu">
+            🤖 CPU対戦
+          </button>
+          <button id="mode-pvp" class="seg-btn" type="button" data-mode="pvp">
+            👥 2人オフライン
+          </button>
+        </div>
+      </div>
+
+      <!-- CPU設定エリア -->
+      <div id="cpu-settings" class="cpu-settings">
+        <div class="setting-group">
+          <div class="level-header">
+            <label for="cpu-level-slider" class="setting-label">CPUレベル（常にランダム要素あり）</label>
+            <div class="level-value-wrap">
+              <span class="level-prefix">Lv.</span>
+              <input id="cpu-level-input" class="level-number" type="number" min="1" max="100" value="25" aria-label="CPUレベル数値">
+            </div>
+          </div>
+          <input id="cpu-level-slider" class="level-slider" type="range" min="1" max="100" value="25">
+          <div class="level-meta">
+            <span id="cpu-level-desc" class="level-desc">初級（ランダム中心＋少し戦略）</span>
+          </div>
+          <div class="preset-buttons">
+            <button type="button" class="preset-btn" data-level="1">Lv.1</button>
+            <button type="button" class="preset-btn" data-level="25">Lv.25</button>
+            <button type="button" class="preset-btn" data-level="50">Lv.50</button>
+            <button type="button" class="preset-btn" data-level="75">Lv.75</button>
+            <button type="button" class="preset-btn" data-level="100">Lv.100</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">あなたの石の色</label>
+          <div class="segmented-control" role="radiogroup" aria-label="あなたの石の色">
+            <button id="color-black" class="seg-btn active" type="button" data-color="1">
+              <span class="mini-disc disc-black"></span> 黒（先攻）
+            </button>
+            <button id="color-white" class="seg-btn" type="button" data-color="-1">
+              <span class="mini-disc disc-white"></span> 白（後攻）
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-cancel-setup" class="modal-btn secondary hidden" type="button">戻る</button>
+        <button id="btn-start-game" class="modal-btn primary" type="button">対局スタート</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結果モーダル -->
+  <div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div id="result-trophy" class="result-trophy" aria-hidden="true">🏆</div>
+      <h2 id="result-title" class="modal-title">対局終了</h2>
+      <p id="result-subtitle" class="result-subtitle">黒の勝ち！</p>
+
+      <div class="result-scores">
+        <div class="result-score-box">
+          <span class="mini-disc disc-black"></span>
+          <span id="result-label-black" class="result-player">黒</span>
+          <strong id="result-count-black" class="result-count">32</strong>
+        </div>
+        <div class="result-vs">VS</div>
+        <div class="result-score-box">
+          <span class="mini-disc disc-white"></span>
+          <span id="result-label-white" class="result-player">白</span>
+          <strong id="result-count-white" class="result-count">32</strong>
+        </div>
+      </div>
+
+      <div class="result-bar-wrap" aria-hidden="true">
+        <div id="result-bar-black" class="result-bar-black" style="width: 50%"></div>
+        <div id="result-bar-white" class="result-bar-white" style="width: 50%"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-result-menu" class="modal-btn secondary" type="button">設定を変更</button>
+        <button id="btn-result-rematch" class="modal-btn primary" type="button">もう一度対戦</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
