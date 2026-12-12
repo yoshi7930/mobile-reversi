@@ -64,7 +64,7 @@
     btnRestart: document.getElementById('btn-restart'),
     btnNewGame: document.getElementById('btn-new-game'),
 
-    setupModal: document.getElementById('setup-modal'),
+    titleScreen: document.getElementById('title-screen'),
     modeCpuBtn: document.getElementById('mode-cpu'),
     modePvpBtn: document.getElementById('mode-pvp'),
     cpuSettings: document.getElementById('cpu-settings'),
@@ -74,7 +74,7 @@
     presetBtns: document.querySelectorAll('.preset-btn'),
     colorBlackBtn: document.getElementById('color-black'),
     colorWhiteBtn: document.getElementById('color-white'),
-    btnCancelSetup: document.getElementById('btn-cancel-setup'),
+    btnResumeGame: document.getElementById('btn-resume-game'),
     btnStartGame: document.getElementById('btn-start-game'),
 
     resultModal: document.getElementById('result-modal'),
@@ -97,8 +97,9 @@
     humanColor: BLACK
   };
 
-  // ===== 効果音（Web Audio API） =====
+  // ===== 効果音（Web Audio API：リアルな石の音合成） =====
   let audioCtx = null;
+  let noiseBuffer = null;
 
   function ensureAudioContext() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -108,6 +109,120 @@
     if (audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
+    if (audioCtx && !noiseBuffer) {
+      // 短い衝撃音用のホワイトノイズバッファを事前生成
+      const sampleRate = audioCtx.sampleRate;
+      const length = Math.floor(sampleRate * 0.08);
+      noiseBuffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+  }
+
+  /**
+   * プラスチックのリバーシ石を盤面に「パチッ／コツッ」と置くリアルな音を合成
+   */
+  function playDiscImpact(startTime, intensity = 1.0, pitchScale = 1.0) {
+    if (!audioCtx || !noiseBuffer) return;
+
+    // 1) 硬質なアタック音（バンドパスフィルタを通した短いノイズ衝撃）
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuffer;
+
+    const bandpass = audioCtx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.setValueAtTime(2750 * pitchScale, startTime);
+    bandpass.Q.setValueAtTime(2.4, startTime);
+
+    const highShelf = audioCtx.createBiquadFilter();
+    highShelf.type = 'highshelf';
+    highShelf.frequency.setValueAtTime(4200, startTime);
+    highShelf.gain.setValueAtTime(4, startTime);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.001, startTime);
+    noiseGain.gain.linearRampToValueAtTime(0.55 * intensity, startTime + 0.002);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.022);
+
+    noiseSrc.connect(bandpass);
+    bandpass.connect(highShelf);
+    highShelf.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noiseSrc.start(startTime);
+    noiseSrc.stop(startTime + 0.028);
+
+    // 2) 石本体の「コツッ」という共鳴音（急速ピッチダウン）
+    const bodyOsc = audioCtx.createOscillator();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(560 * pitchScale, startTime);
+    bodyOsc.frequency.exponentialRampToValueAtTime(175 * pitchScale, startTime + 0.028);
+
+    const bodyGain = audioCtx.createGain();
+    bodyGain.gain.setValueAtTime(0.28 * intensity, startTime);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.036);
+
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(audioCtx.destination);
+    bodyOsc.start(startTime);
+    bodyOsc.stop(startTime + 0.04);
+
+    // 3) 盤面に響く軽い低域の余韻
+    const boardOsc = audioCtx.createOscillator();
+    boardOsc.type = 'sine';
+    boardOsc.frequency.setValueAtTime(165 * pitchScale, startTime);
+    boardOsc.frequency.exponentialRampToValueAtTime(78, startTime + 0.045);
+
+    const boardGain = audioCtx.createGain();
+    boardGain.gain.setValueAtTime(0.18 * intensity, startTime);
+    boardGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.055);
+
+    boardOsc.connect(boardGain);
+    boardGain.connect(audioCtx.destination);
+    boardOsc.start(startTime);
+    boardOsc.stop(startTime + 0.06);
+  }
+
+  /**
+   * 石が裏返る際の軽い「パタッ」という音
+   */
+  function playDiscFlipSound(startTime, index) {
+    if (!audioCtx || !noiseBuffer) return;
+    const pitchJitter = 0.94 + Math.random() * 0.16 + Math.min(index, 6) * 0.03;
+
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3400 * pitchJitter, startTime);
+    filter.Q.setValueAtTime(3.0, startTime);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(0.24, startTime + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.016);
+
+    noiseSrc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noiseSrc.start(startTime);
+    noiseSrc.stop(startTime + 0.02);
+
+    const clickOsc = audioCtx.createOscillator();
+    clickOsc.type = 'sine';
+    clickOsc.frequency.setValueAtTime(420 * pitchJitter, startTime);
+    clickOsc.frequency.exponentialRampToValueAtTime(210 * pitchJitter, startTime + 0.016);
+
+    const clickGain = audioCtx.createGain();
+    clickGain.gain.setValueAtTime(0.11, startTime);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.02);
+
+    clickOsc.connect(clickGain);
+    clickGain.connect(audioCtx.destination);
+    clickOsc.start(startTime);
+    clickOsc.stop(startTime + 0.024);
   }
 
   function playTone(freq, duration, type = 'sine', volume = 0.12) {
@@ -115,34 +230,53 @@
     try {
       ensureAudioContext();
       if (!audioCtx) return;
+      const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.start(now);
+      osc.stop(now + duration);
     } catch {
       // 音声再生不可環境では無視
     }
   }
 
   function playPlaceSound(flipCount) {
-    playTone(320 + Math.min(flipCount, 8) * 28, 0.09, 'triangle', 0.14);
+    if (!state.soundEnabled) return;
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const pitchJitter = 0.96 + Math.random() * 0.08;
+
+      // 1) 石を盤面に置くメインの音
+      playDiscImpact(now, 1.0, pitchJitter);
+
+      // 2) 裏返る石の数に合わせて「パタパタッ」と連鎖音を再生
+      const flipsToPlay = Math.min(flipCount, 7);
+      for (let i = 0; i < flipsToPlay; i++) {
+        const flipTime = now + 0.095 + i * 0.042;
+        playDiscFlipSound(flipTime, i);
+      }
+    } catch {
+      // 音声再生不可環境では無視
+    }
   }
 
   function playPassSound() {
-    playTone(220, 0.16, 'sine', 0.1);
+    playTone(240, 0.14, 'sine', 0.09);
   }
 
   function playFinishSound(isWin) {
     if (!state.soundEnabled) return;
-    const notes = isWin ? [523, 659, 784] : [392, 349, 330];
+    const notes = isWin ? [523, 659, 784, 1046] : [392, 349, 330];
     notes.forEach((n, idx) => {
-      setTimeout(() => playTone(n, 0.18, 'triangle', 0.12), idx * 110);
+      setTimeout(() => playTone(n, 0.2, 'triangle', 0.11), idx * 105);
     });
   }
 
@@ -613,7 +747,7 @@
     state.lastMoveIndex = -1;
     state.history = [];
 
-    el.setupModal.classList.remove('open');
+    el.titleScreen.classList.add('is-hidden');
     el.resultModal.classList.remove('open');
 
     // 盤面の石を初期化して再描画
@@ -663,16 +797,16 @@
     el.colorBlackBtn.classList.toggle('active', draftSettings.humanColor === BLACK);
     el.colorWhiteBtn.classList.toggle('active', draftSettings.humanColor === WHITE);
 
-    el.btnCancelSetup.classList.toggle('hidden', !state.hasStartedOnce);
+    el.btnResumeGame.classList.toggle('hidden', !state.hasStartedOnce || state.isGameOver);
   }
 
-  function openSetupModal() {
+  function openTitleScreen() {
     draftSettings.mode = state.mode;
     draftSettings.cpuLevel = state.cpuLevel;
     draftSettings.humanColor = state.humanColor;
     syncDraftUI();
     el.resultModal.classList.remove('open');
-    el.setupModal.classList.add('open');
+    el.titleScreen.classList.remove('is-hidden');
   }
 
   function setDraftLevel(val) {
@@ -716,7 +850,7 @@
       syncDraftUI();
     });
 
-    // モーダルボタン
+    // タイトル画面ボタン
     el.btnStartGame.addEventListener('click', () => {
       ensureAudioContext();
       state.mode = draftSettings.mode;
@@ -724,8 +858,8 @@
       state.humanColor = draftSettings.humanColor;
       startNewGame();
     });
-    el.btnCancelSetup.addEventListener('click', () => {
-      el.setupModal.classList.remove('open');
+    el.btnResumeGame.addEventListener('click', () => {
+      el.titleScreen.classList.add('is-hidden');
     });
 
     // ヘッダー & フッター操作
@@ -741,8 +875,8 @@
       renderBoard();
     });
 
-    el.btnMenu.addEventListener('click', openSetupModal);
-    el.btnNewGame.addEventListener('click', openSetupModal);
+    el.btnMenu.addEventListener('click', openTitleScreen);
+    el.btnNewGame.addEventListener('click', openTitleScreen);
     el.btnUndo.addEventListener('click', undoMove);
     el.btnRestart.addEventListener('click', () => {
       startNewGame();
@@ -751,7 +885,7 @@
 
     // 結果モーダル
     el.btnResultRematch.addEventListener('click', startNewGame);
-    el.btnResultMenu.addEventListener('click', openSetupModal);
+    el.btnResultMenu.addEventListener('click', openTitleScreen);
   }
 
   // ===== スプラッシュ画面制御 =====

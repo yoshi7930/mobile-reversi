@@ -99,71 +99,82 @@
         <span>🔄</span> やり直す
       </button>
       <button id="btn-new-game" class="ctrl-btn primary" type="button">
-        <span>🎮</span> モード変更
+        <span>🏠</span> タイトル
       </button>
     </footer>
   </div>
 
-  <!-- 設定 / スタートモーダル -->
-  <div id="setup-modal" class="modal open" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-    <div class="modal-card">
-      <h2 id="setup-title" class="modal-title">対戦設定</h2>
-
-      <!-- モード選択 -->
-      <div class="setting-group">
-        <label class="setting-label">対戦モード</label>
-        <div class="segmented-control" role="radiogroup" aria-label="対戦モード">
-          <button id="mode-cpu" class="seg-btn active" type="button" data-mode="cpu">
-            🤖 CPU対戦
-          </button>
-          <button id="mode-pvp" class="seg-btn" type="button" data-mode="pvp">
-            👥 2人オフライン
-          </button>
+  <!-- タイトル画面（モード・CPUレベル選択） -->
+  <section id="title-screen" class="title-screen" aria-label="タイトル画面">
+    <div class="title-container">
+      <div class="title-hero">
+        <div class="title-emblem" aria-hidden="true">
+          <span class="emblem-cell"><span class="emblem-disc white"></span></span>
+          <span class="emblem-cell"><span class="emblem-disc black"></span></span>
+          <span class="emblem-cell"><span class="emblem-disc black"></span></span>
+          <span class="emblem-cell"><span class="emblem-disc white"></span></span>
         </div>
+        <h2 class="title-heading">リバーシ</h2>
+        <p class="title-tagline">CPU Lv.1〜100 ＆ 2人オフライン対戦</p>
       </div>
 
-      <!-- CPU設定エリア -->
-      <div id="cpu-settings" class="cpu-settings">
+      <div class="title-panel">
+        <!-- モード選択 -->
         <div class="setting-group">
-          <div class="level-header">
-            <label for="cpu-level-slider" class="setting-label">CPUレベル（常にランダム要素あり）</label>
-            <div class="level-value-wrap">
-              <span class="level-prefix">Lv.</span>
-              <input id="cpu-level-input" class="level-number" type="number" min="1" max="100" value="25" aria-label="CPUレベル数値">
+          <label class="setting-label">対戦モード</label>
+          <div class="segmented-control" role="radiogroup" aria-label="対戦モード">
+            <button id="mode-cpu" class="seg-btn active" type="button" data-mode="cpu">
+              🤖 CPU対戦
+            </button>
+            <button id="mode-pvp" class="seg-btn" type="button" data-mode="pvp">
+              👥 2人オフライン
+            </button>
+          </div>
+        </div>
+
+        <!-- CPU設定エリア -->
+        <div id="cpu-settings" class="cpu-settings">
+          <div class="setting-group">
+            <div class="level-header">
+              <label for="cpu-level-slider" class="setting-label">CPUレベル（常にランダム要素あり）</label>
+              <div class="level-value-wrap">
+                <span class="level-prefix">Lv.</span>
+                <input id="cpu-level-input" class="level-number" type="number" min="1" max="100" value="25" aria-label="CPUレベル数値">
+              </div>
+            </div>
+            <input id="cpu-level-slider" class="level-slider" type="range" min="1" max="100" value="25">
+            <div class="level-meta">
+              <span id="cpu-level-desc" class="level-desc">ランダム＋基本戦略（初中級）</span>
+            </div>
+            <div class="preset-buttons">
+              <button type="button" class="preset-btn" data-level="1">Lv.1</button>
+              <button type="button" class="preset-btn" data-level="25">Lv.25</button>
+              <button type="button" class="preset-btn" data-level="50">Lv.50</button>
+              <button type="button" class="preset-btn" data-level="75">Lv.75</button>
+              <button type="button" class="preset-btn" data-level="100">Lv.100</button>
             </div>
           </div>
-          <input id="cpu-level-slider" class="level-slider" type="range" min="1" max="100" value="25">
-          <div class="level-meta">
-            <span id="cpu-level-desc" class="level-desc">初級（ランダム中心＋少し戦略）</span>
-          </div>
-          <div class="preset-buttons">
-            <button type="button" class="preset-btn" data-level="1">Lv.1</button>
-            <button type="button" class="preset-btn" data-level="25">Lv.25</button>
-            <button type="button" class="preset-btn" data-level="50">Lv.50</button>
-            <button type="button" class="preset-btn" data-level="75">Lv.75</button>
-            <button type="button" class="preset-btn" data-level="100">Lv.100</button>
+
+          <div class="setting-group">
+            <label class="setting-label">あなたの石の色</label>
+            <div class="segmented-control" role="radiogroup" aria-label="あなたの石の色">
+              <button id="color-black" class="seg-btn active" type="button" data-color="1">
+                <span class="mini-disc disc-black"></span> 黒（先攻）
+              </button>
+              <button id="color-white" class="seg-btn" type="button" data-color="-1">
+                <span class="mini-disc disc-white"></span> 白（後攻）
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="setting-group">
-          <label class="setting-label">あなたの石の色</label>
-          <div class="segmented-control" role="radiogroup" aria-label="あなたの石の色">
-            <button id="color-black" class="seg-btn active" type="button" data-color="1">
-              <span class="mini-disc disc-black"></span> 黒（先攻）
-            </button>
-            <button id="color-white" class="seg-btn" type="button" data-color="-1">
-              <span class="mini-disc disc-white"></span> 白（後攻）
-            </button>
-          </div>
+        <div class="title-actions">
+          <button id="btn-start-game" class="modal-btn primary start-btn" type="button">対局スタート</button>
+          <button id="btn-resume-game" class="modal-btn secondary hidden" type="button">対局に戻る</button>
         </div>
-      </div>
-
-      <div class="modal-actions">
-        <button id="btn-cancel-setup" class="modal-btn secondary hidden" type="button">戻る</button>
-        <button id="btn-start-game" class="modal-btn primary" type="button">対局スタート</button>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- 結果モーダル -->
   <div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
@@ -192,7 +203,7 @@
       </div>
 
       <div class="modal-actions">
-        <button id="btn-result-menu" class="modal-btn secondary" type="button">設定を変更</button>
+        <button id="btn-result-menu" class="modal-btn secondary" type="button">タイトルへ</button>
         <button id="btn-result-rematch" class="modal-btn primary" type="button">もう一度対戦</button>
       </div>
     </div>
