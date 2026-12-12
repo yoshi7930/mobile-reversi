@@ -1,5 +1,5 @@
 // キャッシュバージョン（アプリ更新時は番号を上げると自動更新されます）
-const CACHE_NAME = 'reversi-pwa-v3';
+const CACHE_NAME = 'reversi-pwa-v4';
 
 // オフライン動作用に事前キャッシュするファイル一覧
 const ASSETS = [

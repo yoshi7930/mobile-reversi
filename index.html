@@ -226,6 +226,45 @@
     </div>
   </section>
 
+  <!-- 2人プレイ設定画面（ニックネーム登録） -->
+  <section id="pvp-setup-screen" class="screen-overlay pvp-setup-screen is-hidden" aria-label="2人プレイ設定">
+    <div class="title-container">
+      <div class="setup-header">
+        <button id="btn-back-from-pvp" class="back-btn" type="button" aria-label="タイトルへ戻る">
+          ‹ 戻る
+        </button>
+        <h2 class="setup-heading">2人プレイ設定</h2>
+        <span class="setup-header-spacer" aria-hidden="true"></span>
+      </div>
+
+      <div class="title-panel">
+        <div class="setting-group">
+          <label for="pvp-name-black" class="setting-label name-label">
+            <span class="mini-disc disc-black"></span> 黒（先攻）のニックネーム
+          </label>
+          <input id="pvp-name-black" class="name-input" type="text" maxlength="12" placeholder="プレイヤー1" autocomplete="off">
+        </div>
+
+        <div class="swap-row">
+          <button id="btn-swap-names" class="swap-btn" type="button" title="先攻・後攻を入れ替える">
+            ⇅ 先攻・後攻を入れ替え
+          </button>
+        </div>
+
+        <div class="setting-group">
+          <label for="pvp-name-white" class="setting-label name-label">
+            <span class="mini-disc disc-white"></span> 白（後攻）のニックネーム
+          </label>
+          <input id="pvp-name-white" class="name-input" type="text" maxlength="12" placeholder="プレイヤー2" autocomplete="off">
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start-pvp-game" class="modal-btn primary start-btn" type="button">対局スタート</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 結果モーダル -->
   <div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="modal-card result-card">

@@ -164,7 +164,8 @@ html, body {
   transform: translateY(12px) scale(0.98);
 }
 
-.cpu-setup-screen {
+.cpu-setup-screen,
+.pvp-setup-screen {
   z-index: 85;
 }
 
@@ -465,6 +466,65 @@ html, body {
   font-size: 1.05rem;
   letter-spacing: 0.06em;
   box-shadow: 0 8px 20px var(--accent-glow);
+}
+
+/* ===== 2人プレイ ニックネーム入力 ===== */
+.name-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.name-input::placeholder {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.name-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.swap-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0 14px;
+}
+
+.swap-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.swap-btn:hover {
+  color: var(--text-main);
+  border-color: var(--accent);
+}
+
+.swap-btn:active {
+  transform: scale(0.95);
 }
 
 /* ===== アプリ全体レイアウト ===== */

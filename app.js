@@ -31,6 +31,10 @@
     mode: 'cpu',         // 'cpu' | 'pvp'
     humanColor: BLACK,   // CPU対戦時のプレイヤー色
     cpuLevel: 25,        // 1〜100
+    pvpNames: {
+      black: 'プレイヤー1',
+      white: 'プレイヤー2'
+    },
     isGameOver: false,
     isCpuThinking: false,
     hasStartedOnce: false,
@@ -66,9 +70,15 @@
 
     titleScreen: document.getElementById('title-screen'),
     cpuSetupScreen: document.getElementById('cpu-setup-screen'),
+    pvpSetupScreen: document.getElementById('pvp-setup-screen'),
     btnSelectCpu: document.getElementById('btn-select-cpu'),
     btnSelectPvp: document.getElementById('btn-select-pvp'),
     btnBackToTitle: document.getElementById('btn-back-to-title'),
+    btnBackFromPvp: document.getElementById('btn-back-from-pvp'),
+    pvpNameBlack: document.getElementById('pvp-name-black'),
+    pvpNameWhite: document.getElementById('pvp-name-white'),
+    btnSwapNames: document.getElementById('btn-swap-names'),
+    btnStartPvpGame: document.getElementById('btn-start-pvp-game'),
     cpuLevelSlider: document.getElementById('cpu-level-slider'),
     cpuLevelInput: document.getElementById('cpu-level-input'),
     cpuLevelDesc: document.getElementById('cpu-level-desc'),
@@ -577,8 +587,8 @@
       el.labelWhite.textContent = state.humanColor === WHITE ? '白（あなた）' : `白（Lv.${state.cpuLevel}）`;
       el.modeBadge.textContent = `CPU Lv.${state.cpuLevel}`;
     } else {
-      el.labelBlack.textContent = '黒（1P）';
-      el.labelWhite.textContent = '白（2P）';
+      el.labelBlack.textContent = state.pvpNames.black;
+      el.labelWhite.textContent = state.pvpNames.white;
       el.modeBadge.textContent = '2人対戦';
     }
 
@@ -589,6 +599,10 @@
       el.turnText.textContent = '対局終了';
     } else if (state.isCpuThinking) {
       el.turnText.textContent = 'CPU思考中...';
+    } else if (state.mode === 'pvp') {
+      const activeName = state.currentPlayer === BLACK ? state.pvpNames.black : state.pvpNames.white;
+      const shortName = activeName.length > 6 ? `${activeName.slice(0, 6)}…` : activeName;
+      el.turnText.textContent = `${shortName}の番`;
     } else {
       el.turnText.textContent = state.currentPlayer === BLACK ? '黒の番' : '白の番';
     }
@@ -654,7 +668,9 @@
       scheduleCpuIfNeeded();
     } else {
       // 相手が置けないためパス
-      const passedName = nextPlayer === BLACK ? '黒' : '白';
+      const passedName = state.mode === 'pvp'
+        ? (nextPlayer === BLACK ? state.pvpNames.black : state.pvpNames.white)
+        : (nextPlayer === BLACK ? '黒' : '白');
       renderBoard(index, flips);
       updateScoreboard();
       playPassSound();
@@ -703,8 +719,8 @@
       el.resultLabelBlack.textContent = state.humanColor === BLACK ? '黒（あなた）' : `黒（CPU Lv.${state.cpuLevel}）`;
       el.resultLabelWhite.textContent = state.humanColor === WHITE ? '白（あなた）' : `白（CPU Lv.${state.cpuLevel}）`;
     } else {
-      el.resultLabelBlack.textContent = '黒（プレイヤー1）';
-      el.resultLabelWhite.textContent = '白（プレイヤー2）';
+      el.resultLabelBlack.textContent = state.pvpNames.black;
+      el.resultLabelWhite.textContent = state.pvpNames.white;
     }
 
     let isHumanWin = true;
@@ -716,7 +732,7 @@
         el.resultSubtitle.textContent = youWin ? 'あなたの勝ち！' : `CPU (Lv.${state.cpuLevel}) の勝ち！`;
       } else {
         el.resultTrophy.textContent = '🏆';
-        el.resultSubtitle.textContent = '黒（プレイヤー1）の勝ち！';
+        el.resultSubtitle.textContent = `${state.pvpNames.black} の勝ち！`;
       }
     } else if (white > black) {
       if (state.mode === 'cpu') {
@@ -726,7 +742,7 @@
         el.resultSubtitle.textContent = youWin ? 'あなたの勝ち！' : `CPU (Lv.${state.cpuLevel}) の勝ち！`;
       } else {
         el.resultTrophy.textContent = '🏆';
-        el.resultSubtitle.textContent = '白（プレイヤー2）の勝ち！';
+        el.resultSubtitle.textContent = `${state.pvpNames.white} の勝ち！`;
       }
     } else {
       el.resultTrophy.textContent = '🤝';
@@ -750,6 +766,7 @@
 
     el.titleScreen.classList.add('is-hidden');
     el.cpuSetupScreen.classList.add('is-hidden');
+    el.pvpSetupScreen.classList.add('is-hidden');
     el.resultModal.classList.remove('open');
 
     // 盤面の石を初期化して再描画
@@ -805,6 +822,7 @@
     syncDraftUI();
     el.resultModal.classList.remove('open');
     el.cpuSetupScreen.classList.add('is-hidden');
+    el.pvpSetupScreen.classList.add('is-hidden');
     el.titleScreen.classList.remove('is-hidden');
   }
 
@@ -812,7 +830,37 @@
     draftSettings.mode = 'cpu';
     syncDraftUI();
     el.titleScreen.classList.add('is-hidden');
+    el.pvpSetupScreen.classList.add('is-hidden');
     el.cpuSetupScreen.classList.remove('is-hidden');
+  }
+
+  function openPvpSetupScreen() {
+    draftSettings.mode = 'pvp';
+    el.pvpNameBlack.value = state.pvpNames.black === 'プレイヤー1' ? '' : state.pvpNames.black;
+    el.pvpNameWhite.value = state.pvpNames.white === 'プレイヤー2' ? '' : state.pvpNames.white;
+    el.titleScreen.classList.add('is-hidden');
+    el.cpuSetupScreen.classList.add('is-hidden');
+    el.pvpSetupScreen.classList.remove('is-hidden');
+  }
+
+  function loadSavedPvpNames() {
+    try {
+      const savedBlack = localStorage.getItem('reversi_pvp_black');
+      const savedWhite = localStorage.getItem('reversi_pvp_white');
+      if (savedBlack && savedBlack.trim()) state.pvpNames.black = savedBlack.trim().slice(0, 12);
+      if (savedWhite && savedWhite.trim()) state.pvpNames.white = savedWhite.trim().slice(0, 12);
+    } catch {
+      // ストレージ利用不可環境では無視
+    }
+  }
+
+  function savePvpNames() {
+    try {
+      localStorage.setItem('reversi_pvp_black', state.pvpNames.black);
+      localStorage.setItem('reversi_pvp_white', state.pvpNames.white);
+    } catch {
+      // ストレージ利用不可環境では無視
+    }
   }
 
   function setDraftLevel(val) {
@@ -830,12 +878,33 @@
     });
     el.btnSelectPvp.addEventListener('click', () => {
       ensureAudioContext();
-      state.mode = 'pvp';
-      startNewGame();
+      openPvpSetupScreen();
     });
     el.btnResumeGame.addEventListener('click', () => {
       el.titleScreen.classList.add('is-hidden');
       el.cpuSetupScreen.classList.add('is-hidden');
+      el.pvpSetupScreen.classList.add('is-hidden');
+    });
+
+    // 2人プレイ設定画面：戻る・入れ替え・開始
+    el.btnBackFromPvp.addEventListener('click', () => {
+      el.pvpSetupScreen.classList.add('is-hidden');
+      el.titleScreen.classList.remove('is-hidden');
+    });
+    el.btnSwapNames.addEventListener('click', () => {
+      const tmp = el.pvpNameBlack.value;
+      el.pvpNameBlack.value = el.pvpNameWhite.value;
+      el.pvpNameWhite.value = tmp;
+    });
+    el.btnStartPvpGame.addEventListener('click', () => {
+      ensureAudioContext();
+      const blackName = el.pvpNameBlack.value.trim().slice(0, 12) || 'プレイヤー1';
+      const whiteName = el.pvpNameWhite.value.trim().slice(0, 12) || 'プレイヤー2';
+      state.pvpNames.black = blackName;
+      state.pvpNames.white = whiteName;
+      savePvpNames();
+      state.mode = 'pvp';
+      startNewGame();
     });
 
     // CPU設定画面：戻る＆開始
@@ -931,6 +1000,7 @@
   // ===== 初期化 =====
   function init() {
     registerServiceWorker();
+    loadSavedPvpNames();
     initSplashScreen();
     buildBoardDOM();
     bindEvents();
