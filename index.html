@@ -104,73 +104,123 @@
     </footer>
   </div>
 
-  <!-- タイトル画面（モード・CPUレベル選択） -->
-  <section id="title-screen" class="title-screen" aria-label="タイトル画面">
+  <!-- タイトル画面（3Dロゴ＆縦並びモード選択） -->
+  <section id="title-screen" class="screen-overlay title-screen" aria-label="タイトル画面">
     <div class="title-container">
       <div class="title-hero">
-        <div class="title-emblem" aria-hidden="true">
-          <span class="emblem-cell"><span class="emblem-disc white"></span></span>
-          <span class="emblem-cell"><span class="emblem-disc black"></span></span>
-          <span class="emblem-cell"><span class="emblem-disc black"></span></span>
-          <span class="emblem-cell"><span class="emblem-disc white"></span></span>
+        <!-- 3Dリバーシロゴ -->
+        <div class="logo-3d-stage" aria-hidden="true">
+          <div class="logo-3d-board">
+            <div class="logo-3d-cell">
+              <div class="logo-3d-disc flip-a">
+                <span class="disc-layer front"></span>
+                <span class="disc-layer edge"></span>
+                <span class="disc-layer back"></span>
+              </div>
+            </div>
+            <div class="logo-3d-cell">
+              <div class="logo-3d-disc flip-b">
+                <span class="disc-layer front"></span>
+                <span class="disc-layer edge"></span>
+                <span class="disc-layer back"></span>
+              </div>
+            </div>
+            <div class="logo-3d-cell">
+              <div class="logo-3d-disc flip-b">
+                <span class="disc-layer front"></span>
+                <span class="disc-layer edge"></span>
+                <span class="disc-layer back"></span>
+              </div>
+            </div>
+            <div class="logo-3d-cell">
+              <div class="logo-3d-disc flip-a">
+                <span class="disc-layer front"></span>
+                <span class="disc-layer edge"></span>
+                <span class="disc-layer back"></span>
+              </div>
+            </div>
+          </div>
+          <div class="logo-3d-shadow"></div>
         </div>
+
         <h2 class="title-heading">リバーシ</h2>
-        <p class="title-tagline">CPU Lv.1〜100 ＆ 2人オフライン対戦</p>
+        <p class="title-tagline">MOBILE OTHELLO</p>
+      </div>
+
+      <!-- 縦画面向けモード選択ボタン -->
+      <div class="mode-menu">
+        <button id="btn-select-cpu" class="mode-card-btn mode-cpu-card" type="button">
+          <span class="mode-card-icon" aria-hidden="true">🤖</span>
+          <span class="mode-card-body">
+            <span class="mode-card-title">CPU対戦</span>
+            <span class="mode-card-desc">Lv.1〜100 のランダムAIと1人プレイ</span>
+          </span>
+          <span class="mode-card-arrow" aria-hidden="true">›</span>
+        </button>
+
+        <button id="btn-select-pvp" class="mode-card-btn mode-pvp-card" type="button">
+          <span class="mode-card-icon" aria-hidden="true">👥</span>
+          <span class="mode-card-body">
+            <span class="mode-card-title">2人プレイ（オフライン）</span>
+            <span class="mode-card-desc">同じ端末で交互にタップして対戦</span>
+          </span>
+          <span class="mode-card-arrow" aria-hidden="true">›</span>
+        </button>
+
+        <button id="btn-resume-game" class="modal-btn secondary resume-btn hidden" type="button">
+          ▶ 現在の対局に戻る
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CPU設定画面（CPU対戦選択後に表示） -->
+  <section id="cpu-setup-screen" class="screen-overlay cpu-setup-screen is-hidden" aria-label="CPU対戦設定">
+    <div class="title-container">
+      <div class="setup-header">
+        <button id="btn-back-to-title" class="back-btn" type="button" aria-label="タイトルへ戻る">
+          ‹ 戻る
+        </button>
+        <h2 class="setup-heading">CPU対戦設定</h2>
+        <span class="setup-header-spacer" aria-hidden="true"></span>
       </div>
 
       <div class="title-panel">
-        <!-- モード選択 -->
         <div class="setting-group">
-          <label class="setting-label">対戦モード</label>
-          <div class="segmented-control" role="radiogroup" aria-label="対戦モード">
-            <button id="mode-cpu" class="seg-btn active" type="button" data-mode="cpu">
-              🤖 CPU対戦
-            </button>
-            <button id="mode-pvp" class="seg-btn" type="button" data-mode="pvp">
-              👥 2人オフライン
-            </button>
+          <div class="level-header">
+            <label for="cpu-level-slider" class="setting-label">CPUレベル（常にランダム要素あり）</label>
+            <div class="level-value-wrap">
+              <span class="level-prefix">Lv.</span>
+              <input id="cpu-level-input" class="level-number" type="number" min="1" max="100" value="25" aria-label="CPUレベル数値">
+            </div>
+          </div>
+          <input id="cpu-level-slider" class="level-slider" type="range" min="1" max="100" value="25">
+          <div class="level-meta">
+            <span id="cpu-level-desc" class="level-desc">ランダム＋基本戦略（初中級）</span>
+          </div>
+          <div class="preset-buttons">
+            <button type="button" class="preset-btn" data-level="1">Lv.1</button>
+            <button type="button" class="preset-btn" data-level="25">Lv.25</button>
+            <button type="button" class="preset-btn" data-level="50">Lv.50</button>
+            <button type="button" class="preset-btn" data-level="75">Lv.75</button>
+            <button type="button" class="preset-btn" data-level="100">Lv.100</button>
           </div>
         </div>
 
-        <!-- CPU設定エリア -->
-        <div id="cpu-settings" class="cpu-settings">
-          <div class="setting-group">
-            <div class="level-header">
-              <label for="cpu-level-slider" class="setting-label">CPUレベル（常にランダム要素あり）</label>
-              <div class="level-value-wrap">
-                <span class="level-prefix">Lv.</span>
-                <input id="cpu-level-input" class="level-number" type="number" min="1" max="100" value="25" aria-label="CPUレベル数値">
-              </div>
-            </div>
-            <input id="cpu-level-slider" class="level-slider" type="range" min="1" max="100" value="25">
-            <div class="level-meta">
-              <span id="cpu-level-desc" class="level-desc">ランダム＋基本戦略（初中級）</span>
-            </div>
-            <div class="preset-buttons">
-              <button type="button" class="preset-btn" data-level="1">Lv.1</button>
-              <button type="button" class="preset-btn" data-level="25">Lv.25</button>
-              <button type="button" class="preset-btn" data-level="50">Lv.50</button>
-              <button type="button" class="preset-btn" data-level="75">Lv.75</button>
-              <button type="button" class="preset-btn" data-level="100">Lv.100</button>
-            </div>
-          </div>
-
-          <div class="setting-group">
-            <label class="setting-label">あなたの石の色</label>
-            <div class="segmented-control" role="radiogroup" aria-label="あなたの石の色">
-              <button id="color-black" class="seg-btn active" type="button" data-color="1">
-                <span class="mini-disc disc-black"></span> 黒（先攻）
-              </button>
-              <button id="color-white" class="seg-btn" type="button" data-color="-1">
-                <span class="mini-disc disc-white"></span> 白（後攻）
-              </button>
-            </div>
+        <div class="setting-group">
+          <label class="setting-label">あなたの石の色（先攻 / 後攻）</label>
+          <div class="segmented-control" role="radiogroup" aria-label="あなたの石の色">
+            <button id="color-black" class="seg-btn active" type="button" data-color="1">
+              <span class="mini-disc disc-black"></span> 黒（先攻）
+            </button>
+            <button id="color-white" class="seg-btn" type="button" data-color="-1">
+              <span class="mini-disc disc-white"></span> 白（後攻）
+            </button>
           </div>
         </div>
 
         <div class="title-actions">
-          <button id="btn-start-game" class="modal-btn primary start-btn" type="button">対局スタート</button>
-          <button id="btn-resume-game" class="modal-btn secondary hidden" type="button">対局に戻る</button>
+          <button id="btn-start-cpu-game" class="modal-btn primary start-btn" type="button">対局スタート</button>
         </div>
       </div>
     </div>

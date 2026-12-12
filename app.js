@@ -65,9 +65,10 @@
     btnNewGame: document.getElementById('btn-new-game'),
 
     titleScreen: document.getElementById('title-screen'),
-    modeCpuBtn: document.getElementById('mode-cpu'),
-    modePvpBtn: document.getElementById('mode-pvp'),
-    cpuSettings: document.getElementById('cpu-settings'),
+    cpuSetupScreen: document.getElementById('cpu-setup-screen'),
+    btnSelectCpu: document.getElementById('btn-select-cpu'),
+    btnSelectPvp: document.getElementById('btn-select-pvp'),
+    btnBackToTitle: document.getElementById('btn-back-to-title'),
     cpuLevelSlider: document.getElementById('cpu-level-slider'),
     cpuLevelInput: document.getElementById('cpu-level-input'),
     cpuLevelDesc: document.getElementById('cpu-level-desc'),
@@ -75,7 +76,7 @@
     colorBlackBtn: document.getElementById('color-black'),
     colorWhiteBtn: document.getElementById('color-white'),
     btnResumeGame: document.getElementById('btn-resume-game'),
-    btnStartGame: document.getElementById('btn-start-game'),
+    btnStartCpuGame: document.getElementById('btn-start-cpu-game'),
 
     resultModal: document.getElementById('result-modal'),
     resultTrophy: document.getElementById('result-trophy'),
@@ -748,6 +749,7 @@
     state.history = [];
 
     el.titleScreen.classList.add('is-hidden');
+    el.cpuSetupScreen.classList.add('is-hidden');
     el.resultModal.classList.remove('open');
 
     // 盤面の石を初期化して再描画
@@ -780,12 +782,8 @@
     showToast('1手戻しました', 1000);
   }
 
-  // ===== 設定モーダル制御 =====
+  // ===== タイトル画面・CPU設定画面制御 =====
   function syncDraftUI() {
-    el.modeCpuBtn.classList.toggle('active', draftSettings.mode === 'cpu');
-    el.modePvpBtn.classList.toggle('active', draftSettings.mode === 'pvp');
-    el.cpuSettings.classList.toggle('hidden', draftSettings.mode !== 'cpu');
-
     el.cpuLevelSlider.value = String(draftSettings.cpuLevel);
     el.cpuLevelInput.value = String(draftSettings.cpuLevel);
     el.cpuLevelDesc.textContent = getLevelDescription(draftSettings.cpuLevel);
@@ -806,7 +804,15 @@
     draftSettings.humanColor = state.humanColor;
     syncDraftUI();
     el.resultModal.classList.remove('open');
+    el.cpuSetupScreen.classList.add('is-hidden');
     el.titleScreen.classList.remove('is-hidden');
+  }
+
+  function openCpuSetupScreen() {
+    draftSettings.mode = 'cpu';
+    syncDraftUI();
+    el.titleScreen.classList.add('is-hidden');
+    el.cpuSetupScreen.classList.remove('is-hidden');
   }
 
   function setDraftLevel(val) {
@@ -817,14 +823,32 @@
 
   // ===== イベント登録 =====
   function bindEvents() {
-    // モード切り替え
-    el.modeCpuBtn.addEventListener('click', () => {
-      draftSettings.mode = 'cpu';
-      syncDraftUI();
+    // タイトル画面：対戦モード選択
+    el.btnSelectCpu.addEventListener('click', () => {
+      ensureAudioContext();
+      openCpuSetupScreen();
     });
-    el.modePvpBtn.addEventListener('click', () => {
-      draftSettings.mode = 'pvp';
-      syncDraftUI();
+    el.btnSelectPvp.addEventListener('click', () => {
+      ensureAudioContext();
+      state.mode = 'pvp';
+      startNewGame();
+    });
+    el.btnResumeGame.addEventListener('click', () => {
+      el.titleScreen.classList.add('is-hidden');
+      el.cpuSetupScreen.classList.add('is-hidden');
+    });
+
+    // CPU設定画面：戻る＆開始
+    el.btnBackToTitle.addEventListener('click', () => {
+      el.cpuSetupScreen.classList.add('is-hidden');
+      el.titleScreen.classList.remove('is-hidden');
+    });
+    el.btnStartCpuGame.addEventListener('click', () => {
+      ensureAudioContext();
+      state.mode = 'cpu';
+      state.cpuLevel = draftSettings.cpuLevel;
+      state.humanColor = draftSettings.humanColor;
+      startNewGame();
     });
 
     // CPUレベル操作
@@ -848,18 +872,6 @@
     el.colorWhiteBtn.addEventListener('click', () => {
       draftSettings.humanColor = WHITE;
       syncDraftUI();
-    });
-
-    // タイトル画面ボタン
-    el.btnStartGame.addEventListener('click', () => {
-      ensureAudioContext();
-      state.mode = draftSettings.mode;
-      state.cpuLevel = draftSettings.cpuLevel;
-      state.humanColor = draftSettings.humanColor;
-      startNewGame();
-    });
-    el.btnResumeGame.addEventListener('click', () => {
-      el.titleScreen.classList.add('is-hidden');
     });
 
     // ヘッダー & フッター操作
