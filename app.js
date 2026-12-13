@@ -40,6 +40,7 @@
     hasStartedOnce: false,
     showHints: true,
     soundEnabled: true,
+    viewMode: '3d',      // '3d' | '2d'
     lastMoveIndex: -1,
     history: [],         // 待った用履歴
     cpuTimerId: null,
@@ -49,7 +50,15 @@
   // ===== DOM要素 =====
   const el = {
     splashScreen: document.getElementById('splash-screen'),
+    boardFrame: document.getElementById('board-frame'),
     board: document.getElementById('board'),
+    board3dWrap: document.getElementById('board-3d-wrap'),
+    board3dCanvas: document.getElementById('board-3d-canvas'),
+    board3dLoading: document.getElementById('board-3d-loading'),
+    btnViewMode: document.getElementById('btn-view-mode'),
+    viewModeLabel: document.getElementById('view-mode-label'),
+    btnCamAngle: document.getElementById('btn-cam-angle'),
+    btnCamReset: document.getElementById('btn-cam-reset'),
     toast: document.getElementById('toast'),
     playerBlack: document.getElementById('player-black'),
     playerWhite: document.getElementById('player-white'),
@@ -529,7 +538,83 @@
     }
   }
 
-  function renderBoard(placedIndex = -1, flippedIndices = []) {
+  let is3DInitialized = false;
+
+  function loadSavedViewMode() {
+    try {
+      const saved = localStorage.getItem('reversi_view_mode');
+      if (saved === '2d' || saved === '3d') {
+        state.viewMode = saved;
+      }
+    } catch {
+      // ストレージ利用不可環境では無視
+    }
+  }
+
+  function saveViewMode() {
+    try {
+      localStorage.setItem('reversi_view_mode', state.viewMode);
+    } catch {
+      // ストレージ利用不可環境では無視
+    }
+  }
+
+  function sync3DBoard(placedIndex = -1, flippedIndices = [], forceReset = false) {
+    if (!window.Reversi3D || !is3DInitialized) return;
+    const validMoves = (!state.isGameOver && !isCpuTurn())
+      ? getValidMoves(state.board, state.currentPlayer)
+      : [];
+    window.Reversi3D.syncState({
+      board: state.board,
+      validIndices: validMoves.map((m) => m.index),
+      showHints: state.showHints,
+      lastMoveIndex: state.lastMoveIndex,
+      placedIndex,
+      flippedIndices,
+      forceReset
+    });
+  }
+
+  function applyViewMode(mode, { persist = true, silent = false } = {}) {
+    state.viewMode = mode === '2d' ? '2d' : '3d';
+    const is3d = state.viewMode === '3d';
+    if (el.boardFrame) el.boardFrame.classList.toggle('is-3d', is3d);
+    if (el.btnViewMode) el.btnViewMode.classList.toggle('active', is3d);
+    if (el.viewModeLabel) el.viewModeLabel.textContent = is3d ? '3D' : '2D';
+    if (window.Reversi3D && is3DInitialized) {
+      window.Reversi3D.setVisible(is3d);
+      if (is3d) {
+        sync3DBoard(-1, [], false);
+      }
+    }
+    if (persist) saveViewMode();
+    if (!silent) {
+      showToast(is3d ? '3Dビューに切り替えました' : '2Dビューに切り替えました', 1100);
+    }
+  }
+
+  function init3DBoard() {
+    if (is3DInitialized || !window.Reversi3D || !el.board3dWrap || !el.board3dCanvas) return;
+    is3DInitialized = true;
+    window.Reversi3D.init({
+      container: el.board3dWrap,
+      canvas: el.board3dCanvas,
+      onCellClick: (index) => handleCellClick(index),
+      onStatusChange: (status, message) => {
+        if (!el.board3dLoading) return;
+        if (status === 'ready') {
+          el.board3dLoading.classList.add('is-hidden');
+        } else {
+          el.board3dLoading.textContent = message || '3Dモデル読込中...';
+          el.board3dLoading.classList.remove('is-hidden');
+        }
+      }
+    });
+    window.Reversi3D.setVisible(state.viewMode === '3d');
+    sync3DBoard(-1, [], true);
+  }
+
+  function renderBoard(placedIndex = -1, flippedIndices = [], forceReset = false) {
     const cells = el.board.children;
     const validMoves = (!state.isGameOver && !isCpuTurn())
       ? getValidMoves(state.board, state.currentPlayer)
@@ -575,6 +660,8 @@
         }
       }
     }
+
+    sync3DBoard(placedIndex, flippedIndices, forceReset);
   }
 
   function updateScoreboard() {
@@ -774,7 +861,7 @@
     for (let i = 0; i < cells.length; i++) {
       cells[i].innerHTML = '';
     }
-    renderBoard();
+    renderBoard(-1, [], true);
     updateScoreboard();
     scheduleCpuIfNeeded(250);
   }
@@ -794,7 +881,7 @@
     for (let i = 0; i < cells.length; i++) {
       cells[i].innerHTML = '';
     }
-    renderBoard();
+    renderBoard(-1, [], true);
     updateScoreboard();
     showToast('1手戻しました', 1000);
   }
@@ -944,6 +1031,28 @@
     });
 
     // ヘッダー & フッター操作
+    if (el.btnViewMode) {
+      el.btnViewMode.addEventListener('click', () => {
+        applyViewMode(state.viewMode === '3d' ? '2d' : '3d');
+      });
+    }
+
+    if (el.btnCamAngle) {
+      el.btnCamAngle.addEventListener('click', () => {
+        if (!window.Reversi3D || !is3DInitialized) return;
+        const isTop = window.Reversi3D.toggleTopView();
+        el.btnCamAngle.textContent = isTop ? '📐 斜め' : '📐 真上';
+      });
+    }
+
+    if (el.btnCamReset) {
+      el.btnCamReset.addEventListener('click', () => {
+        if (!window.Reversi3D || !is3DInitialized) return;
+        window.Reversi3D.resetCamera();
+        if (el.btnCamAngle) el.btnCamAngle.textContent = '📐 真上';
+      });
+    }
+
     el.btnSound.addEventListener('click', () => {
       state.soundEnabled = !state.soundEnabled;
       el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
@@ -986,25 +1095,74 @@
     setTimeout(dismiss, 1650);
   }
 
-  // ===== PWA Service Worker 登録 =====
+  // ===== PWA Service Worker 登録（起動・復帰時に自動更新） =====
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       let hasReloaded = false;
+      const hadController = Boolean(navigator.serviceWorker.controller);
+
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (hasReloaded) return;
+        // 既にPWA制御下だった端末で新しいSWへ切り替わったら即リロードして最新化
+        if (!hadController || hasReloaded) return;
         hasReloaded = true;
         window.location.reload();
       });
+
+      let registration = null;
+      let lastUpdateCheck = 0;
+
+      const activateWaiting = (reg) => {
+        if (reg && reg.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+      };
+
+      const checkForUpdates = (force = false) => {
+        if (!registration) return;
+        const now = Date.now();
+        if (!force && now - lastUpdateCheck < 10000) return;
+        lastUpdateCheck = now;
+        registration.update().catch(() => {});
+        activateWaiting(registration);
+      };
 
       window.addEventListener('load', () => {
         navigator.serviceWorker
           .register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => {
-            reg.update().catch(() => {});
+            registration = reg;
+            activateWaiting(reg);
+
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  newWorker.postMessage({ type: 'SKIP_WAITING' });
+                }
+              });
+            });
+
+            checkForUpdates(true);
           })
           .catch(() => {
             // 登録不可環境では静かに無視
           });
+      });
+
+      // PWAをホーム画面から再度開いた時・バックグラウンド復帰時に最新チェック
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkForUpdates(false);
+        }
+      });
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          checkForUpdates(true);
+        }
+      });
+      window.addEventListener('online', () => {
+        checkForUpdates(true);
       });
     }
   }
@@ -1013,11 +1171,18 @@
   function init() {
     registerServiceWorker();
     loadSavedPvpNames();
+    loadSavedViewMode();
     initSplashScreen();
     buildBoardDOM();
     bindEvents();
     state.board = createInitialBoard();
-    renderBoard();
+    applyViewMode(state.viewMode, { persist: false, silent: true });
+    if (window.Reversi3D) {
+      init3DBoard();
+    } else {
+      window.addEventListener('reversi3d-ready', init3DBoard, { once: true });
+    }
+    renderBoard(-1, [], true);
     updateScoreboard();
     syncDraftUI();
     el.btnSound.classList.add('active');

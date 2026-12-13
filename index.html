@@ -14,7 +14,15 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>リバーシ - モバイルオセロ</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=9">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <!-- スプラッシュ画面 -->
@@ -43,6 +51,9 @@
         <h1>リバーシ</h1>
       </div>
       <div class="header-actions">
+        <button id="btn-view-mode" class="view-mode-btn active" type="button" aria-label="3D表示と2D表示の切り替え" title="3D / 2D 表示切替">
+          <span id="view-mode-label">3D</span>
+        </button>
         <button id="btn-sound" class="icon-btn" type="button" aria-label="効果音のオン・オフ" title="効果音">
           <span id="sound-icon">🔊</span>
         </button>
@@ -81,9 +92,18 @@
 
     <!-- 盤面エリア -->
     <main class="board-stage">
-      <div class="board-frame">
+      <div id="board-frame" class="board-frame is-3d">
         <div id="board" class="board" role="grid" aria-label="リバーシ盤面">
           <!-- JavaScriptで64マスを生成 -->
+        </div>
+        <!-- Blender 3Dモデルを使った立体リバーシ盤面 -->
+        <div id="board-3d-wrap" class="board-3d-wrap" aria-label="3Dリバーシ盤面">
+          <canvas id="board-3d-canvas" class="board-3d-canvas"></canvas>
+          <div class="board-3d-hud">
+            <button id="btn-cam-angle" class="cam-hud-btn" type="button" title="真上視点と斜め視点を切り替え">📐 真上</button>
+            <button id="btn-cam-reset" class="cam-hud-btn" type="button" title="視点を初期位置に戻す">🎯 リセット</button>
+          </div>
+          <div id="board-3d-loading" class="board-3d-loading">3Dモデル読込中...</div>
         </div>
         <!-- トースト通知（パスやCPU思考中など） -->
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -298,6 +318,7 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="board3d.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
